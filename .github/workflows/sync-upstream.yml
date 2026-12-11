@@ -1,0 +1,32 @@
+# Keeps this fork in sync with schreibtischhelden/markdown-pages.js.
+# Uses the "merge upstream" API (gh repo sync): fast-forward when the fork has
+# no own commits on main, otherwise a merge commit. On conflicts the run fails
+# and the fork has to be synced by hand.
+#
+# GITHUB_TOKEN cannot push changes to .github/workflows/. When upstream changes
+# a workflow, the sync needs the SYNC_TOKEN secret: a fine-grained personal
+# access token for this repository only, with "Contents" and "Workflows" write.
+name: Sync upstream
+
+on:
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'cptsanifair/markdown-pages.js'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Merge upstream main into the fork
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
+        run: gh repo sync "$GITHUB_REPOSITORY" --source schreibtischhelden/markdown-pages.js --branch main
